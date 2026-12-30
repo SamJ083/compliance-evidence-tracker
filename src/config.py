@@ -24,7 +24,7 @@ EXPIRY_WARNING_DAYS = 30    # approved evidence expiring within this many days i
 
 # --- Expected data format ---
 CONTROL_REQUIRED_COLUMNS = [
-    "control_id", "title", "domain", "owner",
+    "control_id", "title", "category", "owner",
     "evidence_frequency", "linked_risk_ids",
 ]
 REQUEST_REQUIRED_COLUMNS = [

@@ -1,0 +1,13 @@
+control_id,title,category,owner,evidence_frequency,linked_risk_ids
+CTL-001,Quarterly user access review,Access Control,Tom Brennan,Quarterly,RISK-017
+CTL-002,Privileged access review,Access Control,Ravi Menon,Quarterly,RISK-004;RISK-010
+CTL-003,Critical vendor security assessment,Third-Party Risk,Meera Iyer,Annual,RISK-012;RISK-020
+CTL-004,Contractor onboarding checklist review,Third-Party Risk,Meera Iyer,Half-Yearly,RISK-031
+CTL-005,Backup restoration test,Business Continuity,Lena Fischer,Half-Yearly,RISK-007
+CTL-006,Disaster recovery failover test,Business Continuity,Sofia Alvarez,Annual,RISK-016
+CTL-007,Incident response tabletop drill,Business Continuity,Sofia Alvarez,Annual,RISK-011;RISK-024
+CTL-008,Critical server patch compliance report,Vulnerability Management,Priya Nair,Monthly,RISK-001;RISK-015
+CTL-009,Firewall rule review,Vulnerability Management,Daniel Okafor,Half-Yearly,RISK-013
+CTL-010,Log retention verification,Data Protection,Carlos Mendes,Quarterly,RISK-018
+CTL-011,Laptop encryption compliance report,Data Protection,,Quarterly,RISK-008
+CTL-012,Data retention schedule enforcement,Data Protection,Aisha Rahman,Annual,RISK-028
