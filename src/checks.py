@@ -1,0 +1,106 @@
+"""Evidence checks for the Compliance Evidence Tracker.
+
+Each check takes the control master, the evidence requests (with a derived
+'state' column) and the control readiness table, and returns a list of
+finding dicts. Checks never modify the DataFrames.
+"""
+
+import pandas as pd
+
+from src import config
+
+
+def _request_finding(row, check, detail):
+    return {
+        "control_id": row["control_id"],
+        "request_id": row["request_id"],
+        "check": check,
+        "severity": config.SEVERITY[check],
+        "detail": f"Requests line {row['csv_line']}: {detail}",
+    }
+
+
+def _control_finding(row, check, detail):
+    return {
+        "control_id": row["control_id"],
+        "request_id": None,
+        "check": check,
+        "severity": config.SEVERITY[check],
+        "detail": f"Controls line {row['csv_line']}: {detail}",
+    }
+
+
+def check_overdue_evidence(controls, requests, readiness):
+    as_of = pd.Timestamp(config.AS_OF_DATE)
+    overdue = requests[requests["state"] == config.AWAITING_EVIDENCE]
+    findings = []
+    for _, row in overdue.iterrows():
+        days = (as_of - row["due_date"]).days
+        findings.append(_request_finding(
+            row, "overdue_evidence",
+            f"{row['period']} evidence due {row['due_date']:%Y-%m-%d} is "
+            f"{days} days before {as_of:%Y-%m-%d} and nothing has been submitted"))
+    return findings
+
+
+def check_evidence_expired(controls, requests, readiness):
+    as_of = pd.Timestamp(config.AS_OF_DATE)
+    approved = requests[(requests["state"] == config.APPROVED)
+                        & requests["valid_until_date"].notna()]
+    latest_valid = approved.groupby("control_id")["valid_until_date"].max()
+    findings = []
+    for _, row in controls.iterrows():
+        last = latest_valid.get(row["control_id"])
+        if pd.notna(last) and last < as_of:
+            findings.append(_control_finding(
+                row, "evidence_expired",
+                f"latest approved evidence expired {last:%Y-%m-%d}, "
+                f"{(as_of - last).days} days before {as_of:%Y-%m-%d}, "
+                f"and no approved evidence is still in date"))
+    return findings
+
+
+def check_no_evidence_requested(controls, requests, readiness):
+    requested = set(requests["control_id"].dropna())
+    missing = controls[~controls["control_id"].isin(requested)]
+    return [
+        _control_finding(row, "no_evidence_requested",
+                         "no evidence requests are logged for this control")
+        for _, row in missing.iterrows()
+    ]
+
+
+def check_rejected_evidence(controls, requests, readiness):
+    findings = []
+    rejected = readiness[readiness["latest_state"] == config.REJECTED]
+    for _, ctl in rejected.iterrows():
+        match = requests[(requests["control_id"] == ctl["control_id"])
+                         & (requests["request_id"] == ctl["latest_request_id"])
+                         & (requests["state"] == config.REJECTED)]
+        for _, row in match.iterrows():
+            findings.append(_request_finding(
+                row, "rejected_evidence",
+                f"latest request ({row['period']}) was rejected and has "
+                f"not been resubmitted"))
+    return findings
+
+
+# Add each new check function to this list.
+CHECKS = [
+    check_overdue_evidence,
+    check_evidence_expired,
+    check_no_evidence_requested,
+    check_rejected_evidence,
+]
+
+FINDING_COLUMNS = ["control_id", "request_id", "check", "severity", "detail"]
+
+
+def run_all_checks(controls, requests, readiness):
+    """Run every check and return one findings table with sequential IDs."""
+    findings = []
+    for check in CHECKS:
+        findings.extend(check(controls, requests, readiness))
+    result = pd.DataFrame(findings, columns=FINDING_COLUMNS)
+    result.insert(0, "finding_id", [f"F-{i:03d}" for i in range(1, len(result) + 1)])
+    return result
