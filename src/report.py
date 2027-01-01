@@ -83,6 +83,54 @@ def _request_status_section(requests, as_of):
     lines += [_md_table(["Days overdue", "Requests"], rows), ""]
     return lines
 
+def _severity_section(findings):
+    counts = findings["severity"].value_counts()
+    return [
+        "## Findings by severity",
+        "",
+        _md_table(["Severity", "Findings"],
+                  [(s, int(counts.get(s, 0))) for s in SEVERITY_ORDER]),
+        "",
+    ]
+
+
+def _exceptions_section(controls, findings):
+    lines = ["## Exceptions requiring action", ""]
+    if findings.empty:
+        return lines + ["No exceptions.", ""]
+
+    owners = controls.set_index("control_id")["owner"]
+
+    def owner_of(control_id):
+        if control_id not in owners.index:
+            return "(not in control master)"
+        return owners[control_id] if pd.notna(owners[control_id]) else "(no owner)"
+
+    rank = {s: i for i, s in enumerate(SEVERITY_ORDER)}
+    ordered = findings.assign(_rank=findings["severity"].map(rank)).sort_values(
+        ["_rank", "finding_id"])
+    rows = [
+        (row["finding_id"], row["severity"], row["control_id"],
+         row["request_id"] if pd.notna(row["request_id"]) else "-",
+         owner_of(row["control_id"]), row["check"], row["detail"])
+        for _, row in ordered.iterrows()
+    ]
+    lines.append(_md_table(
+        ["Finding", "Severity", "Control", "Request", "Owner", "Check", "Detail"],
+        rows))
+    return lines + [""]
+
+
+def _by_check_section(findings):
+    counts = findings["check"].value_counts()
+    return [
+        "## Findings by check",
+        "",
+        _md_table(["Check", "Severity", "Findings"],
+                  [(check, sev, int(counts.get(check, 0)))
+                   for check, sev in config.SEVERITY.items()]),
+        "",
+    ]
 
 def build_summary(controls, requests, readiness, findings, as_of=None):
     """Return the summary report as a Markdown string.
@@ -94,6 +142,9 @@ def build_summary(controls, requests, readiness, findings, as_of=None):
     lines += _header(controls, requests, findings, as_of)
     lines += _readiness_section(readiness)
     lines += _request_status_section(requests, as_of)
+    lines += _severity_section(findings)
+    lines += _exceptions_section(controls, findings)
+    lines += _by_check_section(findings)
     return "\n".join(lines)
 
 
