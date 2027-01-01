@@ -4,6 +4,7 @@ Each check takes the control master, the evidence requests (with a derived
 'state' column) and the control readiness table, and returns a list of
 finding dicts. Checks never modify the DataFrames.
 """
+import difflib
 
 import pandas as pd
 
@@ -140,6 +141,63 @@ def check_unknown_control_id(controls, requests, readiness):
         findings.append(_request_finding(row, "unknown_control_id", detail))
     return findings
 
+def check_missing_owner(controls, requests, readiness):
+    missing = controls[controls["owner"].isna()]
+    return [
+        _control_finding(row, "missing_owner", "no owner assigned")
+        for _, row in missing.iterrows()
+    ]
+
+
+def check_invalid_review_outcome(controls, requests, readiness):
+    allowed = config.VALID_REVIEW_OUTCOMES
+    findings = []
+    for _, row in requests.iterrows():
+        value = row["review_outcome"]
+        if pd.notna(value) and value not in allowed:
+            detail = f"review_outcome '{value}' is not one of {', '.join(allowed)}"
+            close = difflib.get_close_matches(value, allowed, n=1)
+            if close:
+                detail += f" (did you mean '{close[0]}'?)"
+            findings.append(_request_finding(row, "invalid_review_outcome", detail))
+    return findings
+
+
+def check_inconsistent_dates(controls, requests, readiness):
+    as_of = pd.Timestamp(config.AS_OF_DATE)
+    findings = []
+    for _, row in requests.iterrows():
+        outcome = row["review_outcome"]
+        submitted = row["submitted_date"]
+        valid_until = row["valid_until_date"]
+
+        if pd.notna(outcome) and pd.isna(submitted):
+            findings.append(_request_finding(
+                row, "inconsistent_dates",
+                f"review_outcome is {outcome} but submitted_date is blank"))
+        if pd.notna(submitted) and submitted > as_of:
+            findings.append(_request_finding(
+                row, "inconsistent_dates",
+                f"submitted_date {submitted:%Y-%m-%d} is after the "
+                f"as-of date {as_of:%Y-%m-%d}"))
+        if pd.notna(submitted) and pd.notna(valid_until) and valid_until < submitted:
+            findings.append(_request_finding(
+                row, "inconsistent_dates",
+                f"valid_until_date {valid_until:%Y-%m-%d} is before "
+                f"submitted_date {submitted:%Y-%m-%d}"))
+    return findings
+
+
+def check_missing_valid_until(controls, requests, readiness):
+    approved = requests[(requests["state"] == config.APPROVED)
+                        & requests["valid_until_date"].isna()]
+    return [
+        _request_finding(row, "missing_valid_until",
+                         f"{row['period']} evidence is Approved but "
+                         f"valid_until_date is blank or not in YYYY-MM-DD format")
+        for _, row in approved.iterrows()
+    ]
+
 # Add each new check function to this list.
 CHECKS = [
     check_overdue_evidence,
@@ -150,6 +208,10 @@ CHECKS = [
     check_expiring_soon,
     check_duplicate_request_id,
     check_unknown_control_id,
+    check_missing_owner,
+    check_invalid_review_outcome,
+    check_inconsistent_dates,
+    check_missing_valid_until,
 ]
 
 FINDING_COLUMNS = ["control_id", "request_id", "check", "severity", "detail"]
