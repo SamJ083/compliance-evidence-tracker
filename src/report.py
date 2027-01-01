@@ -132,6 +132,88 @@ def _by_check_section(findings):
         "",
     ]
 
+def _fmt_date(value):
+    return f"{value:%Y-%m-%d}" if pd.notna(value) else "-"
+
+
+def _register_section(readiness):
+    lines = ["## Control evidence register", ""]
+    table = readiness.assign(category=readiness["category"].fillna("(no category)"))
+    table = table.sort_values(["category", "control_id"])
+    for category, group in table.groupby("category", sort=True):
+        rows = [
+            (row["control_id"], row["title"],
+             row["owner"] if pd.notna(row["owner"]) else "(no owner)",
+             row["latest_request_id"] if pd.notna(row["latest_request_id"]) else "-",
+             row["latest_state"] if pd.notna(row["latest_state"]) else "-",
+             _fmt_date(row["evidence_valid_until_date"]),
+             row["readiness"])
+            for _, row in group.iterrows()
+        ]
+        lines += [
+            f"### {category}", "",
+            _md_table(["Control", "Title", "Owner", "Latest request",
+                       "Latest state", "Evidence valid until", "Readiness"], rows),
+            "",
+        ]
+    return lines
+
+
+def _risk_linkage_section(readiness):
+    lines = [
+        "## Risk linkage",
+        "",
+        "Controls that are Not Ready or At Risk, with the risk IDs they are "
+        "linked to. Risk IDs are reported as given in the control master.",
+        "",
+    ]
+    weak = readiness[readiness["readiness"].isin([config.NOT_READY, config.AT_RISK])]
+    if weak.empty:
+        return lines + ["All controls are Ready.", ""]
+
+    rank = {config.NOT_READY: 0, config.AT_RISK: 1}
+    weak = weak.assign(_rank=weak["readiness"].map(rank)).sort_values(
+        ["_rank", "control_id"])
+    rows = [
+        (row["control_id"], row["title"], row["readiness"],
+         str(row["linked_risk_ids"]).replace(config.RISK_ID_SEPARATOR, ", ")
+         if pd.notna(row["linked_risk_ids"]) else "-")
+        for _, row in weak.iterrows()
+    ]
+    lines.append(_md_table(["Control", "Title", "Readiness", "Linked risk IDs"], rows))
+    return lines + [""]
+
+
+def _basis_section():
+    return [
+        "## Basis of preparation",
+        "",
+        "These rules and thresholds are this project's own implementation "
+        "assumptions, not requirements from NIST, ISO 27001, SOC 2 or any "
+        "regulator. All data is synthetic.",
+        "",
+        "- Request state, first match wins: reviewer outcome Approved or "
+        "Rejected; otherwise Awaiting Review if submitted; otherwise Awaiting "
+        "Evidence if the due date is before the as-of date; otherwise Not Yet Due",
+        "- Latest request: the control's request with the latest due date "
+        "(ties go to the highest request_id)",
+        "- In-date evidence: an Approved request whose valid_until_date is on "
+        "or after the as-of date; an Approved request with no valid_until_date "
+        "never counts",
+        "- Ready: has in-date evidence and the latest request is not Awaiting "
+        "Evidence or Rejected",
+        "- At Risk: has in-date evidence but the latest request is Awaiting "
+        "Evidence or Rejected",
+        "- Not Ready: no in-date approved evidence",
+        "- Awaiting Review does not change readiness",
+        f"- Review backlog: submitted more than {config.REVIEW_BACKLOG_DAYS} "
+        f"days before the as-of date and still unreviewed",
+        f"- Expiring soon: the control's latest request is Approved and "
+        f"expires within {config.EXPIRY_WARNING_DAYS} days of the as-of date",
+        "- Linked risk IDs are not validated against a risk register",
+        "",
+    ]
+
 def build_summary(controls, requests, readiness, findings, as_of=None):
     """Return the summary report as a Markdown string.
 
@@ -145,6 +227,9 @@ def build_summary(controls, requests, readiness, findings, as_of=None):
     lines += _severity_section(findings)
     lines += _exceptions_section(controls, findings)
     lines += _by_check_section(findings)
+    lines += _register_section(readiness)
+    lines += _risk_linkage_section(readiness)
+    lines += _basis_section()
     return "\n".join(lines)
 
 
