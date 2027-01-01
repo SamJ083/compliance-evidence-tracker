@@ -75,7 +75,7 @@ def check_rejected_evidence(controls, requests, readiness):
     rejected = readiness[readiness["latest_state"] == config.REJECTED]
     for _, ctl in rejected.iterrows():
         match = requests[(requests["control_id"] == ctl["control_id"])
-                         & (requests["request_id"] == ctl["latest_request_id"])
+                         & (requests["csv_line"] == ctl["latest_csv_line"])
                          & (requests["state"] == config.REJECTED)]
         for _, row in match.iterrows():
             findings.append(_request_finding(
@@ -84,6 +84,61 @@ def check_rejected_evidence(controls, requests, readiness):
                 f"not been resubmitted"))
     return findings
 
+def check_review_backlog(controls, requests, readiness):
+    as_of = pd.Timestamp(config.AS_OF_DATE)
+    waiting = requests[(requests["state"] == config.AWAITING_REVIEW)
+                       & requests["submitted_date"].notna()]
+    findings = []
+    for _, row in waiting.iterrows():
+        days = (as_of - row["submitted_date"]).days
+        if days > config.REVIEW_BACKLOG_DAYS:
+            findings.append(_request_finding(
+                row, "review_backlog",
+                f"{row['period']} evidence submitted "
+                f"{row['submitted_date']:%Y-%m-%d} has waited {days} days "
+                f"for review (limit {config.REVIEW_BACKLOG_DAYS})"))
+    return findings
+
+
+def check_expiring_soon(controls, requests, readiness):
+    as_of = pd.Timestamp(config.AS_OF_DATE)
+    latest_lines = readiness.set_index("control_id")["latest_csv_line"]
+    approved = requests[(requests["state"] == config.APPROVED)
+                        & requests["valid_until_date"].notna()]
+    findings = []
+    for _, row in approved.iterrows():
+        days_left = (row["valid_until_date"] - as_of).days
+        is_latest = latest_lines.get(row["control_id"]) == row["csv_line"]
+        if is_latest and 0 <= days_left <= config.EXPIRY_WARNING_DAYS:
+            findings.append(_request_finding(
+                row, "expiring_soon",
+                f"{row['period']} evidence expires "
+                f"{row['valid_until_date']:%Y-%m-%d}, {days_left} days after "
+                f"{as_of:%Y-%m-%d}, and no newer request is logged"))
+    return findings
+
+
+def check_duplicate_request_id(controls, requests, readiness):
+    ids = requests["request_id"]
+    dupes = requests[ids.notna() & ids.duplicated(keep=False)]
+    return [
+        _request_finding(row, "duplicate_request_id",
+                         f"request_id {row['request_id']} appears more than once")
+        for _, row in dupes.iterrows()
+    ]
+
+
+def check_unknown_control_id(controls, requests, readiness):
+    known = set(controls["control_id"].dropna())
+    unknown = requests[~requests["control_id"].isin(known)]
+    findings = []
+    for _, row in unknown.iterrows():
+        if pd.isna(row["control_id"]):
+            detail = "control_id is blank"
+        else:
+            detail = f"control_id {row['control_id']} is not in the control master"
+        findings.append(_request_finding(row, "unknown_control_id", detail))
+    return findings
 
 # Add each new check function to this list.
 CHECKS = [
@@ -91,6 +146,10 @@ CHECKS = [
     check_evidence_expired,
     check_no_evidence_requested,
     check_rejected_evidence,
+    check_review_backlog,
+    check_expiring_soon,
+    check_duplicate_request_id,
+    check_unknown_control_id,
 ]
 
 FINDING_COLUMNS = ["control_id", "request_id", "check", "severity", "detail"]

@@ -60,6 +60,7 @@ def build_control_readiness(controls, requests, as_of=None):
                     "linked_risk_ids"]].copy()
     out["latest_request_id"] = out["control_id"].map(latest["request_id"])
     out["latest_state"] = out["control_id"].map(latest["state"])
+    out["latest_csv_line"] = out["control_id"].map(latest["csv_line"])
     out["evidence_valid_until_date"] = out["control_id"].map(valid_until)
     out["pending_review_count"] = out["control_id"].map(pending).fillna(0).astype(int)
 
