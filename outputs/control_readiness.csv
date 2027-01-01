@@ -1,0 +1,13 @@
+control_id,title,category,owner,linked_risk_ids,latest_request_id,latest_state,evidence_valid_until_date,pending_review_count,readiness
+CTL-001,Quarterly user access review,Access Control,Tom Brennan,RISK-017,REQ-003,Not Yet Due,2027-01-15,0,Ready
+CTL-002,Privileged access review,Access Control,Ravi Menon,RISK-004;RISK-010,REQ-005,Awaiting Evidence,2027-01-15,0,At Risk
+CTL-003,Critical vendor security assessment,Third-Party Risk,Meera Iyer,RISK-012;RISK-020,REQ-008,Not Yet Due,,0,Not Ready
+CTL-004,Contractor onboarding checklist review,Third-Party Risk,Meera Iyer,RISK-031,REQ-010,Awaiting Review,2027-01-31,1,Ready
+CTL-005,Backup restoration test,Business Continuity,Lena Fischer,RISK-007,REQ-013,Rejected,2027-01-31,0,At Risk
+CTL-006,Disaster recovery failover test,Business Continuity,Sofia Alvarez,RISK-016,REQ-014,Approved,2027-01-19,0,Ready
+CTL-007,Incident response tabletop drill,Business Continuity,Sofia Alvarez,RISK-011;RISK-024,REQ-015,Approved,2027-11-30,0,Ready
+CTL-008,Critical server patch compliance report,Vulnerability Management,Priya Nair,RISK-001;RISK-015,REQ-017,Awaiting Evidence,,0,Not Ready
+CTL-009,Firewall rule review,Vulnerability Management,Daniel Okafor,RISK-013,REQ-019,Awaiting Review,,1,Not Ready
+CTL-010,Log retention verification,Data Protection,Carlos Mendes,RISK-018,REQ-020,Not Yet Due,2027-01-31,1,Ready
+CTL-011,Laptop encryption compliance report,Data Protection,,RISK-008,REQ-022,Approved,,0,Not Ready
+CTL-012,Data retention schedule enforcement,Data Protection,Aisha Rahman,RISK-028,,,,0,Not Ready

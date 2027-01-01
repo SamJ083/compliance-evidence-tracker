@@ -1,0 +1,18 @@
+finding_id,control_id,request_id,check,severity,detail
+F-001,CTL-002,REQ-005,overdue_evidence,High,Requests line 6: Q4 2026 evidence due 2026-12-15 is 5 days before 2026-12-20 and nothing has been submitted
+F-002,CTL-008,REQ-017,overdue_evidence,High,Requests line 18: Nov 2026 evidence due 2026-12-05 is 15 days before 2026-12-20 and nothing has been submitted
+F-003,CTL-003,,evidence_expired,High,"Controls line 4: latest approved evidence expired 2026-12-10, 10 days before 2026-12-20, and no approved evidence is still in date"
+F-004,CTL-008,,evidence_expired,High,"Controls line 9: latest approved evidence expired 2026-12-05, 15 days before 2026-12-20, and no approved evidence is still in date"
+F-005,CTL-012,,no_evidence_requested,High,Controls line 13: no evidence requests are logged for this control
+F-006,CTL-005,REQ-013,rejected_evidence,Medium,Requests line 14: latest request (H1 2026) was rejected and has not been resubmitted
+F-007,CTL-004,REQ-010,review_backlog,Medium,Requests line 11: H2 2026 evidence submitted 2026-12-03 has waited 17 days for review (limit 10)
+F-008,CTL-006,REQ-014,expiring_soon,Medium,"Requests line 15: FY2025-26 evidence expires 2027-01-19, 30 days after 2026-12-20, and no newer request is logged"
+F-009,CTL-010,REQ-020,duplicate_request_id,High,Requests line 21: request_id REQ-020 appears more than once
+F-010,CTL-010,REQ-020,duplicate_request_id,High,Requests line 23: request_id REQ-020 appears more than once
+F-011,CTL-099,REQ-023,unknown_control_id,High,Requests line 25: control_id CTL-099 is not in the control master
+F-012,CTL-011,,missing_owner,Medium,Controls line 12: no owner assigned
+F-013,CTL-009,REQ-019,invalid_review_outcome,Medium,"Requests line 20: review_outcome 'Pending' is not one of Approved, Rejected"
+F-014,CTL-003,REQ-006,inconsistent_dates,Medium,Requests line 7: review_outcome is Approved but submitted_date is blank
+F-015,CTL-005,REQ-011,inconsistent_dates,Medium,Requests line 12: valid_until_date 2025-07-15 is before submitted_date 2025-08-01
+F-016,CTL-010,REQ-021,inconsistent_dates,Medium,Requests line 22: submitted_date 2027-07-30 is after the as-of date 2026-12-20
+F-017,CTL-011,REQ-022,missing_valid_until,Medium,Requests line 24: Q3 2026 evidence is Approved but valid_until_date is blank or not in YYYY-MM-DD format
