@@ -22,6 +22,13 @@ AS_OF_DATE = date(2026, 12, 20)
 REVIEW_BACKLOG_DAYS = 10    # submitted evidence unreviewed for more than this is a backlog finding
 EXPIRY_WARNING_DAYS = 30    # approved evidence expiring within this many days is flagged
 
+# Overdue-evidence ageing buckets for the report: (label, min days, max days or None)
+AGEING_BUCKETS = [
+    ("1-7 days", 1, 7),
+    ("8-30 days", 8, 30),
+    ("More than 30 days", 31, None),
+]
+
 # --- Expected data format ---
 CONTROL_REQUIRED_COLUMNS = [
     "control_id", "title", "category", "owner",
